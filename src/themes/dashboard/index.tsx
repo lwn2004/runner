@@ -52,7 +52,8 @@ const PredictionPage = lazy(() =>
   }))
 );
 
-type Page = 'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction' | 'recap';
+type Page =
+  'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction' | 'recap';
 const pageFromPath = (): Page => {
   const path = window.location.pathname
     .slice(import.meta.env.BASE_URL.length)
