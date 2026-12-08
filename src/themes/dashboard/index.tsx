@@ -41,18 +41,23 @@ const AIReviewPage = lazy(() =>
     default: module.AIReviewPage,
   }))
 );
+const YearlyRecapPage = lazy(() =>
+  import('@/components/YearlyRecapPage').then((module) => ({
+    default: module.YearlyRecapPage,
+  }))
+);
 const PredictionPage = lazy(() =>
   import('@/components/PredictionPage').then((module) => ({
     default: module.PredictionPage,
   }))
 );
 
-type Page = 'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction';
+type Page = 'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction' | 'recap';
 const pageFromPath = (): Page => {
   const path = window.location.pathname
     .slice(import.meta.env.BASE_URL.length)
     .replace(/\/$/, '');
-  if (['tracks', 'summary', 'ai-review', 'prediction'].includes(path))
+  if (['tracks', 'summary', 'ai-review', 'prediction', 'recap'].includes(path))
     return path as Page;
   return 'home';
 };
@@ -145,6 +150,8 @@ function Dashboard() {
           />
         ) : page === 'ai-review' ? (
           <AIReviewPage />
+        ) : page === 'recap' ? (
+          <YearlyRecapPage activities={activities} />
         ) : page === 'prediction' ? (
           <PredictionPage activities={activities} />
         ) : page === 'tracks' ? (
