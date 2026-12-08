@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Activity } from '../types';
 import { formatPace } from '../hooks/useActivities';
 import { useLocale } from '../hooks/useLocale';
@@ -233,6 +233,7 @@ function MonthlyBars({
 
 export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   const [elapsed, setElapsed] = useState(0);
+  const elapsedRef = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
@@ -282,13 +283,10 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(() => {
-      setElapsed((value) => {
-        if (value + 100 >= TOTAL_MS) {
-          setPlaying(false);
-          return TOTAL_MS;
-        }
-        return value + 100;
-      });
+      const next = Math.min(TOTAL_MS, elapsedRef.current + 100);
+      elapsedRef.current = next;
+      setElapsed(next);
+      if (next >= TOTAL_MS) setPlaying(false);
     }, 100);
     return () => window.clearInterval(timer);
   }, [playing]);
@@ -300,7 +298,10 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   }, []);
 
   const play = () => {
-    if (elapsed >= TOTAL_MS) setElapsed(0);
+    if (elapsed >= TOTAL_MS) {
+      elapsedRef.current = 0;
+      setElapsed(0);
+    }
     setPlaying(true);
   };
 
@@ -518,6 +519,7 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
             type="button"
             onClick={() => {
               setPlaying(false);
+              elapsedRef.current = 0;
               setElapsed(0);
             }}
           >
@@ -539,7 +541,9 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
           value={elapsed}
           onChange={(event) => {
             setPlaying(false);
-            setElapsed(Number(event.target.value));
+            const next = Number(event.target.value);
+            elapsedRef.current = next;
+            setElapsed(next);
           }}
         />
         <div className="yr-timeline-labels">
