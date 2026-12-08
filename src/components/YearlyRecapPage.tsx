@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Activity } from '../types';
-import { formatPace, parseMovingTime } from '../hooks/useActivities';
+import { formatPace } from '../hooks/useActivities';
+import { useLocale } from '../hooks/useLocale';
 import { summarize, summaryChart } from '../utils/summary';
 
 type Stage = 'previous' | 'current' | 'comparison';
@@ -82,12 +83,12 @@ function MonthlyBars({
           const current = newChart[index];
           return (
             <div className={`yr-month ${comparison ? 'yr-month-pair' : ''}`} key={old.label}>
-              <div className="yr-bar-slot">
-                {comparison && <div className="yr-bar-value yr-old-value">{old.km > 0 ? number(old.km, 0) : ''}</div>}
+              {comparison && <div className="yr-bar-slot">
+                <div className="yr-bar-value yr-old-value">{old.km > 0 ? number(old.km, 0) : ''}</div>
                 <div className="yr-bar-track">
                   <div className="yr-bar yr-old-bar" style={{ height: `${(old.km / max) * 100}%`, transform: visible ? 'scaleY(1)' : 'scaleY(0)', transitionDelay: `${index * 55}ms` }} />
                 </div>
-              </div>
+              </div>}
               <div className="yr-bar-slot">
                 {comparison && <div className="yr-bar-value yr-new-value">{current.km > 0 ? number(current.km, 0) : ''}</div>}
                 <div className="yr-bar-track">
@@ -108,9 +109,10 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   const [playing, setPlaying] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
+  const { locale } = useLocale();
   const currentYear = new Date().getFullYear();
   const previousYear = currentYear - 1;
-  const zh = typeof document !== 'undefined' && document.documentElement.lang.toLowerCase().startsWith('zh');
+  const zh = locale === 'zh';
 
   const yearly = useMemo(() => {
     const runs = activities.filter((activity) => activity.type === 'Run');
@@ -127,13 +129,10 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   }, [activities, currentYear, previousYear]);
 
   const stage: Stage = elapsed < STAGE_ENDS[0] ? 'previous' : elapsed < STAGE_ENDS[1] ? 'current' : 'comparison';
-  const stageStart = stage === 'previous' ? 0 : stage === 'current' ? STAGE_ENDS[0] : STAGE_ENDS[1];
-  const stageProgress = Math.min(1, Math.max(0, (elapsed - stageStart) / (STAGE_ENDS[STAGE_ENDS.indexOf(stage === 'previous' ? STAGE_ENDS[0] : stage === 'current' ? STAGE_ENDS[1] : TOTAL_MS)] - stageStart)));
   const activeYear = stage === 'previous' ? previousYear : currentYear;
   const activeStats = stage === 'previous' ? yearly.previousStats : yearly.currentStats;
   const activeChart = stage === 'previous' ? yearly.previousChart : yearly.currentChart;
   const metrics = useMemo(() => metricRows(yearly.previousStats, yearly.currentStats, zh), [yearly.previousStats, yearly.currentStats, zh]);
-  const isCurrentPartial = currentYear === new Date().getFullYear();
 
   useEffect(() => {
     if (!playing) return;
