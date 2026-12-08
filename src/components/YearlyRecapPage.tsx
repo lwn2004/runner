@@ -43,12 +43,8 @@ function metricRows(
   newStats: ReturnType<typeof summarize>,
   zh: boolean
 ) {
-  const oldAverage = oldStats.count
-    ? oldStats.distance / oldStats.count
-    : 0;
-  const newAverage = newStats.count
-    ? newStats.distance / newStats.count
-    : 0;
+  const oldAverage = oldStats.count ? oldStats.distance / oldStats.count : 0;
+  const newAverage = newStats.count ? newStats.distance / newStats.count : 0;
   const oldHours = oldStats.seconds / 3600;
   const newHours = newStats.seconds / 3600;
   const oldPace =
@@ -90,9 +86,7 @@ function metricRows(
     },
     {
       label: zh ? '平均心率' : 'Average heart rate',
-      old: oldStats.heartRate
-        ? `${Math.round(oldStats.heartRate)} bpm`
-        : '—',
+      old: oldStats.heartRate ? `${Math.round(oldStats.heartRate)} bpm` : '—',
       current: newStats.heartRate
         ? `${Math.round(newStats.heartRate)} bpm`
         : '—',
@@ -330,9 +324,7 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
             RUNNING<span className="yr-dot">.</span>PAGE
           </span>
           <span>
-            {stage === 'comparison'
-              ? 'ANNUAL PERFORMANCE'
-              : 'YEAR IN RUNNING'}
+            {stage === 'comparison' ? 'ANNUAL PERFORMANCE' : 'YEAR IN RUNNING'}
           </span>
         </div>
 
@@ -353,10 +345,7 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
 
             <div className="yr-year-metrics">
               {[
-                [
-                  zh ? '活动次数' : 'ACTIVITIES',
-                  number(activeStats.count, 0),
-                ],
+                [zh ? '活动次数' : 'ACTIVITIES', number(activeStats.count, 0)],
                 [
                   zh ? '运动时间' : 'MOVING TIME',
                   duration(activeStats.seconds),
@@ -503,17 +492,15 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
         </div>
       </section>
 
-      <div className={`yr-controls ${showControls ? '' : 'yr-controls-hidden'}`}>
+      <div
+        className={`yr-controls ${showControls ? '' : 'yr-controls-hidden'}`}
+      >
         <div className="yr-control-row">
           <button
             type="button"
             onClick={playing ? () => setPlaying(false) : play}
           >
-            {playing
-              ? '暂停'
-              : elapsed >= TOTAL_MS
-                ? '重新播放'
-                : '播放回顾'}
+            {playing ? '暂停' : elapsed >= TOTAL_MS ? '重新播放' : '播放回顾'}
           </button>
           <button
             type="button"
