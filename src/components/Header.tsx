@@ -1,6 +1,6 @@
 import { useLocale } from '../hooks/useLocale';
 
-type Page = 'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction';
+type Page = 'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction' | 'recap';
 
 interface HeaderProps {
   page: Page;
@@ -46,6 +46,12 @@ function NavigationIcon({ page }: { page: Page }) {
           <path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h3M8 17h7" />
         </svg>
       );
+    case 'recap':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>
+          <path d="M4 19V10M9 19V5M14 19v-7M19 19V3M2 21h20" />
+        </svg>
+      );
     case 'prediction':
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>
@@ -79,6 +85,11 @@ export function Header({ page, onNavigate, mobileHome = false }: HeaderProps) {
       label: t('aiReview'),
       mobileLabel: locale === 'zh' ? '周报' : 'Weekly',
       page: 'ai-review',
+    },
+    {
+      label: locale === 'zh' ? '年度回顾' : 'Yearly Recap',
+      mobileLabel: locale === 'zh' ? '回顾' : 'Recap',
+      page: 'recap',
     },
     {
       label: t('prediction'),
