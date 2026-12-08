@@ -6,13 +6,15 @@ on:
       - format/yearly-recap
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   format:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
@@ -21,10 +23,13 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prettier --write src/components/Header.tsx src/components/YearlyRecapPage.tsx src/themes/dashboard/index.tsx
-      - uses: actions/upload-artifact@v4
-        with:
-          name: formatted-yearly-recap-source
-          path: |
-            src/components/Header.tsx
-            src/components/YearlyRecapPage.tsx
-            src/themes/dashboard/index.tsx
+      - name: Commit formatted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/components/Header.tsx src/components/YearlyRecapPage.tsx src/themes/dashboard/index.tsx
+          if ! git diff --cached --quiet; then
+            git commit -m "Format yearly recap files"
+            git pull --rebase origin format/yearly-recap
+            git push
+          fi
