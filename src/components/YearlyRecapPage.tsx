@@ -228,6 +228,7 @@ function MonthlyBars({
 export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   const [elapsed, setElapsed] = useState(0);
   const elapsedRef = useRef(0);
+  const stageRef = useRef<HTMLElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
@@ -302,7 +303,7 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   const toggleFullscreen = async () => {
     try {
       if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
+        await stageRef.current?.requestFullscreen();
       } else {
         await document.exitFullscreen();
       }
@@ -318,7 +319,11 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
 
   return (
     <main className="yr-page">
-      <section className="yr-stage" aria-label="Yearly running recap">
+      <section
+        ref={stageRef}
+        className="yr-stage"
+        aria-label="Yearly running recap"
+      >
         <div className="yr-topline">
           <span>
             RUNNING<span className="yr-dot">.</span>PAGE
@@ -465,8 +470,14 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {metrics.map((metric) => (
-                    <tr key={metric.label}>
+                  {metrics.map((metric, index) => (
+                    <tr
+                      key={metric.label}
+                      style={{
+                        animation: 'yr-fade-in .4s ease both',
+                        animationDelay: `${index * 120}ms`,
+                      }}
+                    >
                       <th>{metric.label}</th>
                       <td>{metric.old}</td>
                       <td>{metric.current}</td>
@@ -551,7 +562,7 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
 
       <style>{`
         .yr-page { min-height: calc(100vh - 64px); padding: 24px; background: #101010; color: #f5f5f5; }
-        .yr-stage { position: relative; width: min(100%, 1440px); aspect-ratio: 16 / 9; min-height: 620px; max-height: calc(100vh - 150px); margin: 0 auto; overflow: hidden; border: 1px solid #303030; border-radius: 18px; background: radial-gradient(ellipse at 50% 0%, #20251a 0%, #141414 48%, #101010 100%); padding: clamp(22px, 3vw, 48px); display: flex; flex-direction: column; }
+        .yr-stage { position: relative; width: min(100%, 1440px, calc((100vh - 150px) * 16 / 9)); aspect-ratio: 16 / 9; min-height: 0; max-height: calc(100vh - 150px); margin: 0 auto; overflow: hidden; border: 1px solid #303030; border-radius: 18px; background: radial-gradient(ellipse at 50% 0%, #20251a 0%, #141414 48%, #101010 100%); padding: clamp(22px, 3vw, 48px); display: flex; flex-direction: column; }
         .yr-topline { display: flex; justify-content: space-between; color: #9b9b9b; font-size: 11px; letter-spacing: .18em; font-weight: 700; }
         .yr-dot { color: ${NEW_COLOR}; }
         .yr-year-scene { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-top: 3.5%; animation: yr-fade-in .65s ease both; }
@@ -610,7 +621,8 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
         @media (max-width: 800px) { .yr-page { padding: 10px; }.yr-stage { aspect-ratio: auto; min-height: 720px; max-height: none; padding: 20px; }.yr-year-metrics { gap: 12px; margin: 22px 0; }.yr-comparison-header { align-items: flex-start; flex-direction: column; }.yr-distance-compare { width: 100%; justify-content: space-between; }.yr-metric-table-wrap { overflow-x: auto; }.yr-metric-table { min-width: 600px; }.yr-bars { height: 130px; } }
         @media (max-width: 480px) { .yr-year-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }.yr-year-number { font-size: 56px; }.yr-distance-compare strong { font-size: 16px; } }
         @media (prefers-reduced-motion: reduce) { .yr-bar, .yr-progress-fill { transition: none; }.yr-year-scene, .yr-comparison-scene { animation: none; } }
-        @media (display-mode: fullscreen) { .yr-page { min-height: 100vh; padding: 2vh 2vw; }.yr-stage { width: min(100%, 1700px); max-height: 94vh; } }
+        .yr-stage:fullscreen { width: 100vw; height: 100vh; min-height: 0; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; padding: 3vh 3vw; }
+        @media (display-mode: fullscreen) { .yr-page { min-height: 100vh; padding: 0; } }
       `}</style>
     </main>
   );
