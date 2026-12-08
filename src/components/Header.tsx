@@ -1,6 +1,7 @@
 import { useLocale } from '../hooks/useLocale';
 
-type Page = 'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction' | 'recap';
+type Page =
+  'home' | 'tracks' | 'summary' | 'ai-review' | 'prediction' | 'recap';
 
 interface HeaderProps {
   page: Page;
