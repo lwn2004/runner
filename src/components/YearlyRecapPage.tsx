@@ -86,13 +86,13 @@ function MonthlyBars({
               {comparison && <div className="yr-bar-slot">
                 <div className="yr-bar-value yr-old-value">{old.km > 0 ? number(old.km, 0) : ''}</div>
                 <div className="yr-bar-track">
-                  <div className="yr-bar yr-old-bar" style={{ height: `${(old.km / max) * 100}%`, transform: visible ? 'scaleY(1)' : 'scaleY(0)', transitionDelay: `${index * 55}ms` }} />
+                  <div className="yr-bar yr-old-bar" style={{ height: `${(old.km / max) * 100}%`, transform: visible ? 'scaleY(1)' : 'scaleY(0)', animation: visible ? 'yr-grow .7s cubic-bezier(.2,.8,.2,1) both' : 'none', animationDelay: `${index * 55}ms` }} />
                 </div>
               </div>}
               <div className="yr-bar-slot">
                 {comparison && <div className="yr-bar-value yr-new-value">{current.km > 0 ? number(current.km, 0) : ''}</div>}
                 <div className="yr-bar-track">
-                  <div className="yr-bar yr-new-bar" style={{ height: `${(current.km / max) * 100}%`, transform: visible ? 'scaleY(1)' : 'scaleY(0)', transitionDelay: `${index * 55 + 35}ms` }} />
+                  <div className="yr-bar yr-new-bar" style={{ height: `${(current.km / max) * 100}%`, transform: visible ? 'scaleY(1)' : 'scaleY(0)', animation: visible ? 'yr-grow .7s cubic-bezier(.2,.8,.2,1) both' : 'none', animationDelay: `${index * 55 + 35}ms` }} />
                 </div>
               </div>
               <span className="yr-month-label">{old.label}</span>
@@ -243,7 +243,7 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
                 </tbody>
               </table>
             </div>
-            <div className="yr-footnote">2026 YEAR TO DATE · DATA THROUGH THE LATEST SYNCED ACTIVITY</div>
+            <div className="yr-footnote">{currentYear} YEAR TO DATE · DATA THROUGH THE LATEST SYNCED ACTIVITY</div>
           </div>
         )}
 
@@ -319,6 +319,7 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
         .yr-controls input[type=range] { width: 100%; margin-top: 12px; accent-color: ${NEW_COLOR}; }.yr-timeline-labels { display: flex; justify-content: space-between; font-size: 10px; color: #777; }
         .yr-show-controls { position: fixed; right: 18px; bottom: 18px; z-index: 60; }
         @keyframes yr-fade-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes yr-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
         @media (max-width: 800px) { .yr-page { padding: 10px; }.yr-stage { aspect-ratio: auto; min-height: 720px; max-height: none; padding: 20px; }.yr-year-metrics { gap: 12px; margin: 22px 0; }.yr-comparison-header { align-items: flex-start; flex-direction: column; }.yr-distance-compare { width: 100%; justify-content: space-between; }.yr-metric-table-wrap { overflow-x: auto; }.yr-metric-table { min-width: 600px; }.yr-bars { height: 130px; } }
         @media (max-width: 480px) { .yr-year-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }.yr-year-number { font-size: 56px; }.yr-distance-compare strong { font-size: 16px; } }
         @media (prefers-reduced-motion: reduce) { .yr-bar, .yr-progress-fill { transition: none; }.yr-year-scene, .yr-comparison-scene { animation: none; } }
