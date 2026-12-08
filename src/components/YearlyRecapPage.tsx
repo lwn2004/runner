@@ -38,25 +38,108 @@ function paceDelta(oldSpeed: number, newSpeed: number) {
   return `${delta > 0 ? '快' : '慢'} ${Math.floor(abs / 60)}′${String(abs % 60).padStart(2, '0')}″/km`;
 }
 
-function metricRows(oldStats: ReturnType<typeof summarize>, newStats: ReturnType<typeof summarize>, zh: boolean) {
-  const oldAverage = oldStats.count ? oldStats.distance / oldStats.count : 0;
-  const newAverage = newStats.count ? newStats.distance / newStats.count : 0;
+function metricRows(
+  oldStats: ReturnType<typeof summarize>,
+  newStats: ReturnType<typeof summarize>,
+  zh: boolean
+) {
+  const oldAverage = oldStats.count
+    ? oldStats.distance / oldStats.count
+    : 0;
+  const newAverage = newStats.count
+    ? newStats.distance / newStats.count
+    : 0;
   const oldHours = oldStats.seconds / 3600;
   const newHours = newStats.seconds / 3600;
-  const oldPace = oldStats.speed > 0 ? `${formatPace(oldStats.speed)} /km` : '—';
-  const newPace = newStats.speed > 0 ? `${formatPace(newStats.speed)} /km` : '—';
-  const oldFast = oldStats.maxSpeed > 0 ? `${formatPace(oldStats.maxSpeed)} /km` : '—';
-  const newFast = newStats.maxSpeed > 0 ? `${formatPace(newStats.maxSpeed)} /km` : '—';
+  const oldPace =
+    oldStats.speed > 0 ? `${formatPace(oldStats.speed)} /km` : '—';
+  const newPace =
+    newStats.speed > 0 ? `${formatPace(newStats.speed)} /km` : '—';
+  const oldFast =
+    oldStats.maxSpeed > 0 ? `${formatPace(oldStats.maxSpeed)} /km` : '—';
+  const newFast =
+    newStats.maxSpeed > 0 ? `${formatPace(newStats.maxSpeed)} /km` : '—';
 
   return [
-    { label: zh ? '活动次数' : 'Activities', old: number(oldStats.count, 0), current: number(newStats.count, 0), delta: signed(newStats.count - oldStats.count, 0), change: percentChange(oldStats.count, newStats.count) },
-    { label: zh ? '运动时间' : 'Moving time', old: duration(oldStats.seconds), current: duration(newStats.seconds), delta: signed(newHours - oldHours, 1) + 'h', change: percentChange(oldHours, newHours) },
-    { label: zh ? '平均配速' : 'Average pace', old: oldPace, current: newPace, delta: paceDelta(oldStats.speed, newStats.speed), change: oldStats.speed && newStats.speed ? percentChange(paceSeconds(oldStats.speed), paceSeconds(newStats.speed)) : '—' },
-    { label: zh ? '平均心率' : 'Average heart rate', old: oldStats.heartRate ? `${Math.round(oldStats.heartRate)} bpm` : '—', current: newStats.heartRate ? `${Math.round(newStats.heartRate)} bpm` : '—', delta: oldStats.heartRate !== null && newStats.heartRate !== null ? signed(Math.round(newStats.heartRate) - Math.round(oldStats.heartRate), 0) + ' bpm' : '—', change: '—' },
-    { label: zh ? '最远距离' : 'Longest activity', old: `${number(oldStats.maxDistance / 1000)} km`, current: `${number(newStats.maxDistance / 1000)} km`, delta: signed((newStats.maxDistance - oldStats.maxDistance) / 1000) + ' km', change: percentChange(oldStats.maxDistance, newStats.maxDistance) },
-    { label: zh ? '最快配速' : 'Fastest pace', old: oldFast, current: newFast, delta: paceDelta(oldStats.maxSpeed, newStats.maxSpeed), change: oldStats.maxSpeed && newStats.maxSpeed ? percentChange(paceSeconds(oldStats.maxSpeed), paceSeconds(newStats.maxSpeed)) : '—' },
-    { label: zh ? '平均距离' : 'Average distance', old: oldAverage ? `${number(oldAverage / 1000)} km` : '—', current: newAverage ? `${number(newAverage / 1000)} km` : '—', delta: signed((newAverage - oldAverage) / 1000) + ' km', change: percentChange(oldAverage, newAverage) },
-    { label: zh ? '累计爬升' : 'Elevation gain', old: `${number(oldStats.elevation, 0)} m`, current: `${number(newStats.elevation, 0)} m`, delta: signed(newStats.elevation - oldStats.elevation, 0) + ' m', change: percentChange(oldStats.elevation, newStats.elevation) },
+    {
+      label: zh ? '活动次数' : 'Activities',
+      old: number(oldStats.count, 0),
+      current: number(newStats.count, 0),
+      delta: signed(newStats.count - oldStats.count, 0),
+      change: percentChange(oldStats.count, newStats.count),
+    },
+    {
+      label: zh ? '运动时间' : 'Moving time',
+      old: duration(oldStats.seconds),
+      current: duration(newStats.seconds),
+      delta: signed(newHours - oldHours, 1) + 'h',
+      change: percentChange(oldHours, newHours),
+    },
+    {
+      label: zh ? '平均配速' : 'Average pace',
+      old: oldPace,
+      current: newPace,
+      delta: paceDelta(oldStats.speed, newStats.speed),
+      change:
+        oldStats.speed && newStats.speed
+          ? percentChange(
+              paceSeconds(oldStats.speed),
+              paceSeconds(newStats.speed)
+            )
+          : '—',
+    },
+    {
+      label: zh ? '平均心率' : 'Average heart rate',
+      old: oldStats.heartRate
+        ? `${Math.round(oldStats.heartRate)} bpm`
+        : '—',
+      current: newStats.heartRate
+        ? `${Math.round(newStats.heartRate)} bpm`
+        : '—',
+      delta:
+        oldStats.heartRate !== null && newStats.heartRate !== null
+          ? signed(
+              Math.round(newStats.heartRate) - Math.round(oldStats.heartRate),
+              0
+            ) + ' bpm'
+          : '—',
+      change: '—',
+    },
+    {
+      label: zh ? '最远距离' : 'Longest activity',
+      old: `${number(oldStats.maxDistance / 1000)} km`,
+      current: `${number(newStats.maxDistance / 1000)} km`,
+      delta:
+        signed((newStats.maxDistance - oldStats.maxDistance) / 1000) + ' km',
+      change: percentChange(oldStats.maxDistance, newStats.maxDistance),
+    },
+    {
+      label: zh ? '最快配速' : 'Fastest pace',
+      old: oldFast,
+      current: newFast,
+      delta: paceDelta(oldStats.maxSpeed, newStats.maxSpeed),
+      change:
+        oldStats.maxSpeed && newStats.maxSpeed
+          ? percentChange(
+              paceSeconds(oldStats.maxSpeed),
+              paceSeconds(newStats.maxSpeed)
+            )
+          : '—',
+    },
+    {
+      label: zh ? '平均距离' : 'Average distance',
+      old: oldAverage ? `${number(oldAverage / 1000)} km` : '—',
+      current: newAverage ? `${number(newAverage / 1000)} km` : '—',
+      delta: signed((newAverage - oldAverage) / 1000) + ' km',
+      change: percentChange(oldAverage, newAverage),
+    },
+    {
+      label: zh ? '累计爬升' : 'Elevation gain',
+      old: `${number(oldStats.elevation, 0)} m`,
+      current: `${number(newStats.elevation, 0)} m`,
+      delta: signed(newStats.elevation - oldStats.elevation, 0) + ' m',
+      change: percentChange(oldStats.elevation, newStats.elevation),
+    },
   ];
 }
 
@@ -71,10 +154,23 @@ function MonthlyBars({
   comparison: boolean;
   visible: boolean;
 }) {
-  const max = Math.max(1, ...oldChart.map((d) => d.km), ...newChart.map((d) => d.km));
+  const max = Math.max(
+    1,
+    ...oldChart.map((item) => item.km),
+    ...newChart.map((item) => item.km)
+  );
+
   return (
-    <div className="yr-bars" role="img" aria-label="Monthly running distance comparison in kilometers">
-      <div className="yr-y-axis"><span>{number(max, 0)}</span><span>{number(max * 0.5, 0)}</span><span>0</span></div>
+    <div
+      className="yr-bars"
+      role="img"
+      aria-label="Monthly running distance comparison in kilometers"
+    >
+      <div className="yr-y-axis">
+        <span>{number(max, 0)}</span>
+        <span>{number(max * 0.5, 0)}</span>
+        <span>0</span>
+      </div>
       <div className="yr-plot">
         <div className="yr-gridline yr-gridline-top" />
         <div className="yr-gridline yr-gridline-mid" />
@@ -82,17 +178,48 @@ function MonthlyBars({
         {oldChart.map((old, index) => {
           const current = newChart[index];
           return (
-            <div className={`yr-month ${comparison ? 'yr-month-pair' : ''}`} key={old.label}>
-              {comparison && <div className="yr-bar-slot">
-                <div className="yr-bar-value yr-old-value">{old.km > 0 ? number(old.km, 0) : ''}</div>
-                <div className="yr-bar-track">
-                  <div className="yr-bar yr-old-bar" style={{ height: `${(old.km / max) * 100}%`, transform: visible ? 'scaleY(1)' : 'scaleY(0)', animation: visible ? 'yr-grow .7s cubic-bezier(.2,.8,.2,1) both' : 'none', animationDelay: `${index * 55}ms` }} />
+            <div
+              className={`yr-month ${comparison ? 'yr-month-pair' : ''}`}
+              key={old.label}
+            >
+              {comparison && (
+                <div className="yr-bar-slot">
+                  <div className="yr-bar-value yr-old-value">
+                    {old.km > 0 ? number(old.km, 0) : ''}
+                  </div>
+                  <div className="yr-bar-track">
+                    <div
+                      className="yr-bar yr-old-bar"
+                      style={{
+                        height: `${(old.km / max) * 100}%`,
+                        transform: visible ? 'scaleY(1)' : 'scaleY(0)',
+                        animation: visible
+                          ? 'yr-grow .7s cubic-bezier(.2,.8,.2,1) both'
+                          : 'none',
+                        animationDelay: `${index * 55}ms`,
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>}
+              )}
               <div className="yr-bar-slot">
-                {comparison && <div className="yr-bar-value yr-new-value">{current.km > 0 ? number(current.km, 0) : ''}</div>}
+                {comparison && (
+                  <div className="yr-bar-value yr-new-value">
+                    {current.km > 0 ? number(current.km, 0) : ''}
+                  </div>
+                )}
                 <div className="yr-bar-track">
-                  <div className="yr-bar yr-new-bar" style={{ height: `${(current.km / max) * 100}%`, transform: visible ? 'scaleY(1)' : 'scaleY(0)', animation: visible ? 'yr-grow .7s cubic-bezier(.2,.8,.2,1) both' : 'none', animationDelay: `${index * 55 + 35}ms` }} />
+                  <div
+                    className="yr-bar yr-new-bar"
+                    style={{
+                      height: `${(current.km / max) * 100}%`,
+                      transform: visible ? 'scaleY(1)' : 'scaleY(0)',
+                      animation: visible
+                        ? 'yr-grow .7s cubic-bezier(.2,.8,.2,1) both'
+                        : 'none',
+                      animationDelay: `${index * 55 + 35}ms`,
+                    }}
+                  />
                 </div>
               </div>
               <span className="yr-month-label">{old.label}</span>
@@ -110,14 +237,21 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const { locale } = useLocale();
+  const zh = locale === 'zh';
   const currentYear = new Date().getFullYear();
   const previousYear = currentYear - 1;
-  const zh = locale === 'zh';
 
   const yearly = useMemo(() => {
     const runs = activities.filter((activity) => activity.type === 'Run');
-    const previous = runs.filter((activity) => activity.start_date_local.slice(0, 4) === String(previousYear));
-    const current = runs.filter((activity) => activity.start_date_local.slice(0, 4) === String(currentYear));
+    const previous = runs.filter(
+      (activity) =>
+        activity.start_date_local.slice(0, 4) === String(previousYear)
+    );
+    const current = runs.filter(
+      (activity) =>
+        activity.start_date_local.slice(0, 4) === String(currentYear)
+    );
+
     return {
       previous,
       current,
@@ -128,11 +262,22 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
     };
   }, [activities, currentYear, previousYear]);
 
-  const stage: Stage = elapsed < STAGE_ENDS[0] ? 'previous' : elapsed < STAGE_ENDS[1] ? 'current' : 'comparison';
+  const stage: Stage =
+    elapsed < STAGE_ENDS[0]
+      ? 'previous'
+      : elapsed < STAGE_ENDS[1]
+        ? 'current'
+        : 'comparison';
   const activeYear = stage === 'previous' ? previousYear : currentYear;
-  const activeStats = stage === 'previous' ? yearly.previousStats : yearly.currentStats;
-  const activeChart = stage === 'previous' ? yearly.previousChart : yearly.currentChart;
-  const metrics = useMemo(() => metricRows(yearly.previousStats, yearly.currentStats, zh), [yearly.previousStats, yearly.currentStats, zh]);
+  const activeStats =
+    stage === 'previous' ? yearly.previousStats : yearly.currentStats;
+  const activeChart =
+    stage === 'previous' ? yearly.previousChart : yearly.currentChart;
+
+  const metrics = useMemo(
+    () => metricRows(yearly.previousStats, yearly.currentStats, zh),
+    [yearly.previousStats, yearly.currentStats, zh]
+  );
 
   useEffect(() => {
     if (!playing) return;
@@ -161,8 +306,11 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
 
   const toggleFullscreen = async () => {
     try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-      else await document.exitFullscreen();
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
     } catch {
       // Fullscreen may be unavailable in an embedded or restricted browser.
     }
@@ -177,90 +325,238 @@ export function YearlyRecapPage({ activities }: { activities: Activity[] }) {
     <main className="yr-page">
       <section className="yr-stage" aria-label="Yearly running recap">
         <div className="yr-topline">
-          <span>RUNNING<span className="yr-dot">.</span>PAGE</span>
-          <span>{stage === 'comparison' ? 'ANNUAL PERFORMANCE' : 'YEAR IN RUNNING'}</span>
+          <span>
+            RUNNING<span className="yr-dot">.</span>PAGE
+          </span>
+          <span>
+            {stage === 'comparison'
+              ? 'ANNUAL PERFORMANCE'
+              : 'YEAR IN RUNNING'}
+          </span>
         </div>
 
         {stage !== 'comparison' ? (
           <div className="yr-year-scene">
             <div className="yr-year-heading">
-              <div className="yr-kicker">{stage === 'previous' ? 'LAST YEAR' : 'THIS YEAR'}</div>
+              <div className="yr-kicker">
+                {stage === 'previous' ? 'LAST YEAR' : 'THIS YEAR'}
+              </div>
               <div className="yr-year-number">{activeYear}</div>
-              <div className="yr-total-distance">{number(activeStats.distance / 1000)} <small>km</small></div>
-              <div className="yr-year-caption">{stage === 'current' ? 'YEAR TO DATE' : 'ANNUAL DISTANCE'}</div>
+              <div className="yr-total-distance">
+                {number(activeStats.distance / 1000)} <small>km</small>
+              </div>
+              <div className="yr-year-caption">
+                {stage === 'current' ? 'YEAR TO DATE' : 'ANNUAL DISTANCE'}
+              </div>
             </div>
+
             <div className="yr-year-metrics">
               {[
-                [zh ? '活动次数' : 'ACTIVITIES', number(activeStats.count, 0)],
-                [zh ? '运动时间' : 'MOVING TIME', duration(activeStats.seconds)],
-                [zh ? '平均配速' : 'AVERAGE PACE', activeStats.speed ? `${formatPace(activeStats.speed)} /km` : '—'],
-                [zh ? '平均心率' : 'AVERAGE HR', activeStats.heartRate ? `${Math.round(activeStats.heartRate)} bpm` : '—'],
-                [zh ? '最远距离' : 'LONGEST RUN', `${number(activeStats.maxDistance / 1000)} km`],
-                [zh ? '最快配速' : 'FASTEST PACE', activeStats.maxSpeed ? `${formatPace(activeStats.maxSpeed)} /km` : '—'],
-                [zh ? '平均距离' : 'AVG. DISTANCE', activeStats.count ? `${number(activeStats.distance / activeStats.count / 1000)} km` : '—'],
-                [zh ? '累计爬升' : 'ELEVATION', `${number(activeStats.elevation, 0)} m`],
+                [
+                  zh ? '活动次数' : 'ACTIVITIES',
+                  number(activeStats.count, 0),
+                ],
+                [
+                  zh ? '运动时间' : 'MOVING TIME',
+                  duration(activeStats.seconds),
+                ],
+                [
+                  zh ? '平均配速' : 'AVERAGE PACE',
+                  activeStats.speed
+                    ? `${formatPace(activeStats.speed)} /km`
+                    : '—',
+                ],
+                [
+                  zh ? '平均心率' : 'AVERAGE HR',
+                  activeStats.heartRate
+                    ? `${Math.round(activeStats.heartRate)} bpm`
+                    : '—',
+                ],
+                [
+                  zh ? '最远距离' : 'LONGEST RUN',
+                  `${number(activeStats.maxDistance / 1000)} km`,
+                ],
+                [
+                  zh ? '最快配速' : 'FASTEST PACE',
+                  activeStats.maxSpeed
+                    ? `${formatPace(activeStats.maxSpeed)} /km`
+                    : '—',
+                ],
+                [
+                  zh ? '平均距离' : 'AVG. DISTANCE',
+                  activeStats.count
+                    ? `${number(activeStats.distance / activeStats.count / 1000)} km`
+                    : '—',
+                ],
+                [
+                  zh ? '累计爬升' : 'ELEVATION',
+                  `${number(activeStats.elevation, 0)} m`,
+                ],
               ].map(([label, value]) => (
                 <div className="yr-metric" key={label}>
-                  <span>{label}</span><strong>{value}</strong>
+                  <span>{label}</span>
+                  <strong>{value}</strong>
                 </div>
               ))}
             </div>
+
             <div className="yr-chart-heading">
               <span>MONTHLY DISTANCE</span>
               <span>KM</span>
             </div>
-            <MonthlyBars oldChart={activeChart} newChart={activeChart} comparison={false} visible={true} />
-            <div className="yr-single-legend"><i style={{ background: NEW_COLOR }} />{activeYear}</div>
+            <MonthlyBars
+              oldChart={activeChart}
+              newChart={activeChart}
+              comparison={false}
+              visible
+            />
+            <div className="yr-single-legend">
+              <i style={{ background: NEW_COLOR }} />
+              {activeYear}
+            </div>
           </div>
         ) : (
           <div className="yr-comparison-scene">
             <div className="yr-comparison-header">
               <div>
                 <div className="yr-kicker">YEAR OVER YEAR</div>
-                <h1>{previousYear} <span>vs</span> {currentYear}</h1>
+                <h1>
+                  {previousYear} <span>vs</span> {currentYear}
+                </h1>
               </div>
               <div className="yr-distance-compare">
-                <div><span style={{ color: OLD_COLOR }}>{previousYear}</span><strong>{number(oldDistance)} <small>km</small></strong></div>
-                <div><span style={{ color: NEW_COLOR }}>{currentYear} YTD</span><strong>{number(newDistance)} <small>km</small></strong></div>
-                <div className="yr-total-delta"><b>{signed(totalDelta)} km</b><span>{totalPercent}</span></div>
+                <div>
+                  <span style={{ color: OLD_COLOR }}>{previousYear}</span>
+                  <strong>
+                    {number(oldDistance)} <small>km</small>
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ color: NEW_COLOR }}>{currentYear} YTD</span>
+                  <strong>
+                    {number(newDistance)} <small>km</small>
+                  </strong>
+                </div>
+                <div className="yr-total-delta">
+                  <b>{signed(totalDelta)} km</b>
+                  <span>{totalPercent}</span>
+                </div>
               </div>
             </div>
+
             <div className="yr-chart-heading">
               <span>MONTHLY DISTANCE · KM</span>
-              <div className="yr-legend"><i style={{ background: OLD_COLOR }} />{previousYear}<i style={{ background: NEW_COLOR }} />{currentYear}</div>
+              <div className="yr-legend">
+                <i style={{ background: OLD_COLOR }} />
+                {previousYear}
+                <i style={{ background: NEW_COLOR }} />
+                {currentYear}
+              </div>
             </div>
-            <MonthlyBars oldChart={yearly.previousChart} newChart={yearly.currentChart} comparison visible={elapsed >= STAGE_ENDS[1]} />
+            <MonthlyBars
+              oldChart={yearly.previousChart}
+              newChart={yearly.currentChart}
+              comparison
+              visible={elapsed >= STAGE_ENDS[1]}
+            />
+
             <div className="yr-metric-table-wrap">
-              <div className="yr-metric-table-title">ANNUAL PERFORMANCE COMPARISON</div>
+              <div className="yr-metric-table-title">
+                ANNUAL PERFORMANCE COMPARISON
+              </div>
               <table className="yr-metric-table">
-                <thead><tr><th>METRIC</th><th>{previousYear}</th><th>{currentYear} YTD</th><th>CHANGE</th><th>DIFF.</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>METRIC</th>
+                    <th>{previousYear}</th>
+                    <th>{currentYear} YTD</th>
+                    <th>CHANGE</th>
+                    <th>DIFF.</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {metrics.map((metric) => (
                     <tr key={metric.label}>
-                      <th>{metric.label}</th><td>{metric.old}</td><td>{metric.current}</td><td>{metric.change}</td><td>{metric.delta}</td>
+                      <th>{metric.label}</th>
+                      <td>{metric.old}</td>
+                      <td>{metric.current}</td>
+                      <td>{metric.change}</td>
+                      <td>{metric.delta}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="yr-footnote">{currentYear} YEAR TO DATE · DATA THROUGH THE LATEST SYNCED ACTIVITY</div>
+            <div className="yr-footnote">
+              {currentYear} YEAR TO DATE · DATA THROUGH THE LATEST SYNCED
+              ACTIVITY
+            </div>
           </div>
         )}
 
-        <div className="yr-progress-track"><div className="yr-progress-fill" style={{ width: `${(elapsed / TOTAL_MS) * 100}%` }} /></div>
+        <div className="yr-progress-track">
+          <div
+            className="yr-progress-fill"
+            style={{ width: `${(elapsed / TOTAL_MS) * 100}%` }}
+          />
+        </div>
       </section>
 
       <div className={`yr-controls ${showControls ? '' : 'yr-controls-hidden'}`}>
         <div className="yr-control-row">
-          <button type="button" onClick={playing ? () => setPlaying(false) : play}>{playing ? '暂停' : elapsed >= TOTAL_MS ? '重新播放' : '播放回顾'}</button>
-          <button type="button" onClick={() => { setPlaying(false); setElapsed(0); }}>重新开始</button>
-          <button type="button" onClick={toggleFullscreen}>{fullscreen ? '退出全屏' : '全屏'}</button>
-          <button type="button" onClick={() => setShowControls(false)}>隐藏控制栏</button>
+          <button
+            type="button"
+            onClick={playing ? () => setPlaying(false) : play}
+          >
+            {playing
+              ? '暂停'
+              : elapsed >= TOTAL_MS
+                ? '重新播放'
+                : '播放回顾'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPlaying(false);
+              setElapsed(0);
+            }}
+          >
+            重新开始
+          </button>
+          <button type="button" onClick={toggleFullscreen}>
+            {fullscreen ? '退出全屏' : '全屏'}
+          </button>
+          <button type="button" onClick={() => setShowControls(false)}>
+            隐藏控制栏
+          </button>
         </div>
-        <input aria-label="回顾播放进度" type="range" min="0" max={TOTAL_MS} step="100" value={elapsed} onChange={(event) => { setPlaying(false); setElapsed(Number(event.target.value)); }} />
-        <div className="yr-timeline-labels"><span>2025</span><span>2026</span><span>年度对比</span></div>
+        <input
+          aria-label="回顾播放进度"
+          type="range"
+          min="0"
+          max={TOTAL_MS}
+          step="100"
+          value={elapsed}
+          onChange={(event) => {
+            setPlaying(false);
+            setElapsed(Number(event.target.value));
+          }}
+        />
+        <div className="yr-timeline-labels">
+          <span>{previousYear}</span>
+          <span>{currentYear}</span>
+          <span>年度对比</span>
+        </div>
       </div>
-      {!showControls && <button className="yr-show-controls" type="button" onClick={() => setShowControls(true)}>显示控制栏</button>}
+      {!showControls && (
+        <button
+          className="yr-show-controls"
+          type="button"
+          onClick={() => setShowControls(true)}
+        >
+          显示控制栏
+        </button>
+      )}
 
       <style>{`
         .yr-page { min-height: calc(100vh - 64px); padding: 24px; background: #101010; color: #f5f5f5; }
