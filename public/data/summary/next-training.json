@@ -1,22 +1,22 @@
 {
-  "generated_at": "2026-12-06",
+  "generated_at": "2026-12-14",
   "timezone": "Asia/Shanghai",
-  "week_start": "2026-12-07",
-  "week_end": "2026-12-13",
+  "week_start": "2026-12-14",
+  "week_end": "2026-12-20",
   "workouts": [
     {
-      "date": "2026-12-08",
+      "date": "2026-12-15",
       "name": "轻松跑",
       "sport_type": "running",
-      "distance_km": 9,
-      "estimated_time": "58:45",
-      "load": 68,
-      "course_description": "9 km轻松跑，心率125–140 bpm；结束后完成4×100 m轻快加速跑，充分恢复。全程穿新鞋，观察跑步后半程的小腿、足弓感受。",
+      "distance_km": 8,
+      "estimated_time": "51:35",
+      "load": 60,
+      "course_description": "8 km轻松跑，心率125–140 bpm；结束后完成4×100 m轻快加速跑，充分恢复。",
       "sections": [
         {
           "section_type": 2,
           "target_type": 1,
-          "target_value": 9000,
+          "target_value": 8000,
           "intensity_type": 1,
           "intensity_value_start": 125,
           "intensity_value_end": 140
@@ -24,34 +24,34 @@
       ]
     },
     {
-      "date": "2026-12-10",
-      "name": "马拉松配速唤醒",
+      "date": "2026-12-17",
+      "name": "赛前配速唤醒",
       "sport_type": "running",
-      "distance_km": 8,
-      "estimated_time": "46:21",
-      "load": 76,
-      "course_description": "2 km热身，4 km马拉松配速（4:55–4:58/km），2 km放松跑；保持轻松，不做额外强度。",
+      "distance_km": 6,
+      "estimated_time": "35:45",
+      "load": 56,
+      "course_description": "2 km轻松热身，3 km马拉松目标配速（约4:59/km），1 km放松；全程保持轻松、有弹性。穿比赛鞋完成全程，确认4:59/km左右的推进感、稳定性和舒适度。",
       "sections": [
         {
           "section_type": 1,
           "target_type": 1,
           "target_value": 2000,
           "intensity_type": 1,
-          "intensity_value_start": 125,
-          "intensity_value_end": 140
+          "intensity_value_start": 120,
+          "intensity_value_end": 135
         },
         {
           "section_type": 2,
           "target_type": 1,
-          "target_value": 4000,
+          "target_value": 3000,
           "intensity_type": 2,
-          "intensity_value_start": 295,
-          "intensity_value_end": 298
+          "intensity_value_start": 298,
+          "intensity_value_end": 300
         },
         {
           "section_type": 4,
           "target_type": 1,
-          "target_value": 2000,
+          "target_value": 1000,
           "intensity_type": 1,
           "intensity_value_start": 120,
           "intensity_value_end": 135
@@ -59,40 +59,40 @@
       ]
     },
     {
-      "date": "2026-12-12",
-      "name": "专项长距离",
-      "sport_type": "running",
-      "distance_km": 16,
-      "estimated_time": "1:40:54",
-      "load": 129,
-      "course_description": "16 km轻松长距离，保持舒适，不追配速，为比赛周留出恢复空间。穿 Plaid 1.5 完成12–14km。如果此前适应顺利，这次可以完成全程16km。",
-      "sections": [
-        {
-          "section_type": 2,
-          "target_type": 1,
-          "target_value": 16000,
-          "intensity_type": 1,
-          "intensity_value_start": 125,
-          "intensity_value_end": 145
-        }
-      ]
-    },
-    {
-      "date": "2026-12-13",
+      "date": "2026-12-19",
       "name": "恢复跑",
       "sport_type": "running",
-      "distance_km": 6,
-      "estimated_time": "41:03",
-      "load": 40,
-      "course_description": "轻松慢跑，控制心率在120–135 bpm，帮助恢复。",
+      "distance_km": 3,
+      "estimated_time": "20:31",
+      "load": 20,
+      "course_description": "3 km赛前慢跑，极轻松完成，不做加速跑；保持腿部放松。",
       "sections": [
         {
           "section_type": 2,
           "target_type": 1,
-          "target_value": 6000,
+          "target_value": 3000,
           "intensity_type": 1,
           "intensity_value_start": 120,
           "intensity_value_end": 135
+        }
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "name": "汕头马拉松 3:30",
+      "sport_type": "running",
+      "distance_km": 42.2,
+      "estimated_time": "3:32:02",
+      "load": 482,
+      "course_description": "比赛日。目标3小时30分，平均约4:59/km。前5 km控制在5:00–5:05/km，随后逐步稳定在4:58–5:00/km；30 km后根据体感和心率维持节奏，35 km后再决定是否提速。注意补给和补水。",
+      "sections": [
+        {
+          "section_type": 2,
+          "target_type": 1,
+          "target_value": 42195,
+          "intensity_type": 2,
+          "intensity_value_start": 298,
+          "intensity_value_end": 305
         }
       ]
     }
