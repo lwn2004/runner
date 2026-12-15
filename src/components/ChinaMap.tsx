@@ -170,22 +170,33 @@ export const ChinaMap = memo(function ChinaMap({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      import('../assets/china-provinces.json'),
-      import('../assets/guangdong-cities.json'),
-    ]).then(([provinceData, cityData]) => {
-      if (cancelled) return;
-      setProvinceFeatures(
-        (provinceData.default as { features: GeoFeature[] }).features
-      );
-      setCityFeatures(
-        (cityData.default as { features: GeoFeature[] }).features
-      );
+    import('../assets/guangdong-cities.json').then((cityData) => {
+      if (!cancelled) {
+        setCityFeatures(
+          (cityData.default as { features: GeoFeature[] }).features
+        );
+      }
     });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Load the larger national boundary file only when the province tab is opened.
+  useEffect(() => {
+    if (currentTab !== 'province') return;
+    let cancelled = false;
+    import('../assets/china-provinces.json').then((provinceData) => {
+      if (!cancelled) {
+        setProvinceFeatures(
+          (provinceData.default as { features: GeoFeature[] }).features
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTab]);
 
   const provincePaths = useMemo<MapPath[]>(
     () =>
@@ -296,6 +307,7 @@ export const ChinaMap = memo(function ChinaMap({
               role="tab"
               aria-selected={currentTab === 'city'}
               onClick={() => {
+                if (activeTab !== 'city') onSelectProvince?.(null);
                 setActiveTab('city');
                 setHoveredFeature(null);
               }}
@@ -313,6 +325,7 @@ export const ChinaMap = memo(function ChinaMap({
               role="tab"
               aria-selected={currentTab === 'province'}
               onClick={() => {
+                if (activeTab !== 'province') onSelectCity?.(null);
                 setActiveTab('province');
                 setHoveredFeature(null);
               }}
