@@ -1,13 +1,16 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { Activity, SportFilter } from '../types';
 import { useLocale } from '../hooks/useLocale';
-import { extractProvince } from '../hooks/useActivities';
+import { extractCity, extractProvince } from '../hooks/useActivities';
 
 interface ChinaMapProps {
   activities: Activity[];
   filter: SportFilter;
   onSelectProvince?: (province: string | null) => void;
   selectedProvince?: string | null;
+  onSelectCity?: (city: string | null) => void;
+  selectedCity?: string | null;
+  cityOnly?: boolean;
 }
 
 type GeoFeature = {
@@ -15,46 +18,126 @@ type GeoFeature = {
   properties: { name: string; adcode: number };
   geometry: {
     type: 'Polygon' | 'MultiPolygon';
-    coordinates: number[][][][];
+    coordinates: number[][][][] | number[][][];
   };
 };
 
-// Simple equirectangular projection bounded to China
-const BOUNDS = { minLng: 73, maxLng: 136, minLat: 15, maxLat: 54 };
+type MapProjector = (lng: number, lat: number) => [number, number];
 
-function project(
+type MapPath = {
+  name: string;
+  adcode: number;
+  path: string;
+};
+
+const PROVINCE_BOUNDS = {
+  minLng: 73,
+  maxLng: 136,
+  minLat: 15,
+  maxLat: 54,
+};
+const PROVINCE_W = 260;
+const PROVINCE_H = 190;
+const CITY_W = 320;
+const CITY_H = 240;
+const CITY_PADDING = 8;
+
+function projectProvince(
   lng: number,
   lat: number,
   w: number,
   h: number
 ): [number, number] {
-  const x = ((lng - BOUNDS.minLng) / (BOUNDS.maxLng - BOUNDS.minLng)) * w;
-  const y = h - ((lat - BOUNDS.minLat) / (BOUNDS.maxLat - BOUNDS.minLat)) * h;
+  const x =
+    ((lng - PROVINCE_BOUNDS.minLng) /
+      (PROVINCE_BOUNDS.maxLng - PROVINCE_BOUNDS.minLng)) *
+    w;
+  const y =
+    h -
+    ((lat - PROVINCE_BOUNDS.minLat) /
+      (PROVINCE_BOUNDS.maxLat - PROVINCE_BOUNDS.minLat)) *
+      h;
   return [x, y];
 }
 
-function ringToPath(ring: number[][], w: number, h: number): string {
+function getRings(feature: GeoFeature): number[][][] {
+  if (feature.geometry.type === 'Polygon') {
+    return feature.geometry.coordinates as number[][][];
+  }
+  return (feature.geometry.coordinates as number[][][][]).flat();
+}
+
+function ringToPath(ring: number[][], project: MapProjector): string {
   return (
     ring
-      .map(([lng, lat], i) => {
-        const [x, y] = project(lng, lat, w, h);
-        return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+      .map(([lng, lat], index) => {
+        const [x, y] = project(lng, lat);
+        return (index === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
       })
       .join(' ') + ' Z'
   );
 }
 
-function featureToPath(feature: GeoFeature, w: number, h: number): string {
-  const { type, coordinates } = feature.geometry;
-  if (type === 'Polygon') {
-    return (coordinates as unknown as number[][][])
-      .map((r) => ringToPath(r, w, h))
-      .join(' ');
-  }
-  // MultiPolygon
-  return (coordinates as unknown as number[][][][])
-    .flatMap((poly) => poly.map((r) => ringToPath(r, w, h)))
+function featureToPath(feature: GeoFeature, project: MapProjector): string {
+  return getRings(feature)
+    .map((ring) => ringToPath(ring, project))
     .join(' ');
+}
+
+function getFeatureBounds(features: GeoFeature[]) {
+  let minLng = Infinity;
+  let maxLng = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+
+  for (const feature of features) {
+    for (const ring of getRings(feature)) {
+      for (const [lng, lat] of ring) {
+        if (Number.isFinite(lng) && Number.isFinite(lat)) {
+          minLng = Math.min(minLng, lng);
+          maxLng = Math.max(maxLng, lng);
+          minLat = Math.min(minLat, lat);
+          maxLat = Math.max(maxLat, lat);
+        }
+      }
+    }
+  }
+
+  if (
+    !Number.isFinite(minLng) ||
+    !Number.isFinite(maxLng) ||
+    !Number.isFinite(minLat) ||
+    !Number.isFinite(maxLat)
+  ) {
+    return null;
+  }
+
+  return { minLng, maxLng, minLat, maxLat };
+}
+
+function createCityProjector(
+  bounds: NonNullable<ReturnType<typeof getFeatureBounds>>
+): MapProjector {
+  // Correct the longitude scale at Guangdong's latitude before fitting the map.
+  const longitudeScale = Math.cos(
+    (((bounds.minLat + bounds.maxLat) / 2) * Math.PI) / 180
+  );
+  const minX = bounds.minLng * longitudeScale;
+  const maxX = bounds.maxLng * longitudeScale;
+  const xRange = Math.max(maxX - minX, 0.001);
+  const yRange = Math.max(bounds.maxLat - bounds.minLat, 0.001);
+  const scale = Math.min(
+    (CITY_W - CITY_PADDING * 2) / xRange,
+    (CITY_H - CITY_PADDING * 2) / yRange
+  );
+  const offsetX = (CITY_W - xRange * scale) / 2;
+  const offsetY = (CITY_H - yRange * scale) / 2;
+
+  return (lng, lat) => {
+    const x = (lng * longitudeScale - minX) * scale + offsetX;
+    const y = CITY_H - ((lat - bounds.minLat) * scale + offsetY);
+    return [x, y];
+  };
 }
 
 export const ChinaMap = memo(function ChinaMap({
@@ -62,68 +145,204 @@ export const ChinaMap = memo(function ChinaMap({
   filter,
   onSelectProvince,
   selectedProvince,
+  onSelectCity,
+  selectedCity,
+  cityOnly = false,
 }: ChinaMapProps) {
   const { locale } = useLocale();
-  const [hoveredProvince, setHoveredProvince] = useState<string | null>(null);
-  const [features, setFeatures] = useState<GeoFeature[]>([]);
+  const zh = locale === 'zh';
+  const [activeTab, setActiveTab] = useState<'city' | 'province'>('city');
+  const [hoveredFeature, setHoveredFeature] = useState<string | null>(null);
+  const [localSelectedCity, setLocalSelectedCity] = useState<string | null>(
+    null
+  );
+  const [provinceFeatures, setProvinceFeatures] = useState<GeoFeature[]>([]);
+  const [cityFeatures, setCityFeatures] = useState<GeoFeature[]>([]);
 
-  const SVG_W = 260;
-  const SVG_H = 190;
+  const currentTab = cityOnly ? 'city' : activeTab;
+  const selectedCityName = onSelectCity
+    ? (selectedCity ?? null)
+    : localSelectedCity;
+  const selectedName =
+    currentTab === 'city' ? selectedCityName : (selectedProvince ?? null);
 
-  // Lazy-load GeoJSON to keep initial bundle small
   useEffect(() => {
-    import('../assets/china-provinces.json').then((mod) => {
-      setFeatures((mod.default as { features: GeoFeature[] }).features);
+    let cancelled = false;
+    import('../assets/guangdong-cities.json').then((cityData) => {
+      if (!cancelled) {
+        setCityFeatures(
+          (cityData.default as { features: GeoFeature[] }).features
+        );
+      }
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const paths = useMemo(
+  // Load the larger national boundary file only when the province tab is opened.
+  useEffect(() => {
+    if (currentTab !== 'province') return;
+    let cancelled = false;
+    import('../assets/china-provinces.json').then((provinceData) => {
+      if (!cancelled) {
+        setProvinceFeatures(
+          (provinceData.default as { features: GeoFeature[] }).features
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTab]);
+
+  const provincePaths = useMemo<MapPath[]>(
     () =>
-      features.map((feature) => ({
+      provinceFeatures.map((feature) => ({
         ...feature.properties,
-        path: featureToPath(feature, SVG_W, SVG_H),
+        path: featureToPath(feature, (lng, lat) =>
+          projectProvince(lng, lat, PROVINCE_W, PROVINCE_H)
+        ),
       })),
-    [features]
+    [provinceFeatures]
   );
 
-  // Build province → activity count map
+  const cityBounds = useMemo(
+    () => getFeatureBounds(cityFeatures),
+    [cityFeatures]
+  );
+  const cityProjector = useMemo(
+    () => (cityBounds ? createCityProjector(cityBounds) : null),
+    [cityBounds]
+  );
+  const cityPaths = useMemo<MapPath[]>(
+    () =>
+      cityProjector
+        ? cityFeatures.map((feature) => ({
+            ...feature.properties,
+            path: featureToPath(feature, cityProjector),
+          }))
+        : [],
+    [cityFeatures, cityProjector]
+  );
+
   const provinceCount = useMemo(() => {
     const map = new Map<string, number>();
-    for (const a of activities) {
-      const p = extractProvince(a.location_country);
-      if (p) map.set(p, (map.get(p) ?? 0) + 1);
+    for (const activity of activities) {
+      const province = extractProvince(activity.location_country);
+      if (province) {
+        map.set(province, (map.get(province) ?? 0) + 1);
+      }
     }
     return map;
   }, [activities]);
 
-  const visitedCount = provinceCount.size;
-  const displayProvince = hoveredProvince ?? selectedProvince;
-  const displayCount = displayProvince
-    ? (provinceCount.get(displayProvince) ?? 0)
-    : 0;
+  const cityCount = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const activity of activities) {
+      const city = extractCity(activity.location_country);
+      if (city) {
+        map.set(city, (map.get(city) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [activities]);
 
-  function handleClick(name: string) {
-    if (!onSelectProvince) return;
-    const visited = (provinceCount.get(name) ?? 0) > 0;
-    if (!visited) return;
-    onSelectProvince(selectedProvince === name ? null : name);
-  }
+  const paths = currentTab === 'city' ? cityPaths : provincePaths;
+  const counts = currentTab === 'city' ? cityCount : provinceCount;
+  const visitedCount = counts.size;
+  const totalCount = currentTab === 'city' ? 21 : provinceFeatures.length || 35;
+  const mapWidth = currentTab === 'city' ? CITY_W : PROVINCE_W;
+  const mapHeight = currentTab === 'city' ? CITY_H : PROVINCE_H;
+  const displayName = hoveredFeature ?? selectedName;
+  const displayCount = displayName ? (counts.get(displayName) ?? 0) : 0;
+  const canFilter = currentTab === 'city' ? !!onSelectCity : !!onSelectProvince;
+
+  const clearSelection = () => {
+    if (currentTab === 'city') {
+      if (onSelectCity) onSelectCity(null);
+      else setLocalSelectedCity(null);
+    } else {
+      onSelectProvince?.(null);
+    }
+  };
+
+  const handleClick = (name: string) => {
+    if ((counts.get(name) ?? 0) <= 0) return;
+
+    if (currentTab === 'city') {
+      if (onSelectCity) {
+        onSelectCity(selectedCityName === name ? null : name);
+      } else {
+        setLocalSelectedCity(localSelectedCity === name ? null : name);
+      }
+      return;
+    }
+
+    onSelectProvince?.(selectedProvince === name ? null : name);
+  };
 
   return (
     <div
       role="region"
-      aria-label={locale === 'zh' ? '足迹地图' : 'Footprint map'}
+      aria-label={zh ? '足迹地图' : 'Footprint map'}
       className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5"
     >
-      {/* Header */}
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">
-          {locale === 'zh' ? '足迹地图' : 'Footprint Map'}
+          {zh ? '足迹地图' : 'Footprint Map'}
         </h2>
-        <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
-          {selectedProvince ? (
+
+        {!cityOnly && (
+          <div
+            role="tablist"
+            aria-label={zh ? '足迹地图类型' : 'Footprint map type'}
+            className="flex shrink-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-0.5"
+          >
             <button
-              onClick={() => onSelectProvince?.(null)}
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'city'}
+              onClick={() => {
+                if (activeTab !== 'city') onSelectProvince?.(null);
+                setActiveTab('city');
+                setHoveredFeature(null);
+              }}
+              className={
+                'rounded-md px-2.5 py-1 text-xs transition-colors ' +
+                (currentTab === 'city'
+                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-text)]')
+              }
+            >
+              {zh ? '广东地级市' : 'Guangdong Cities'}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'province'}
+              onClick={() => {
+                if (activeTab !== 'province') onSelectCity?.(null);
+                setActiveTab('province');
+                setHoveredFeature(null);
+              }}
+              className={
+                'rounded-md px-2.5 py-1 text-xs transition-colors ' +
+                (currentTab === 'province'
+                  ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-text)]')
+              }
+            >
+              {zh ? '全国省份' : 'China Provinces'}
+            </button>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
+          {selectedName ? (
+            <button
+              type="button"
+              onClick={clearSelection}
               className="flex items-center gap-1 text-[var(--color-accent)] transition-opacity hover:opacity-70"
             >
               <svg
@@ -139,7 +358,7 @@ export const ChinaMap = memo(function ChinaMap({
                   d="M6 18L18 6M6 6l12 12"
                 />
               </svg>
-              {locale === 'zh' ? '清除筛选' : 'Clear'}
+              {zh ? '清除选择' : 'Clear selection'}
             </button>
           ) : (
             <>
@@ -147,100 +366,127 @@ export const ChinaMap = memo(function ChinaMap({
                 {visitedCount}
               </span>
               <span>
-                / {features.length || 35}{' '}
-                {locale === 'zh' ? '省份' : 'provinces'}
+                / {totalCount}{' '}
+                {currentTab === 'city'
+                  ? zh
+                    ? '地级市'
+                    : 'cities'
+                  : zh
+                    ? '省份'
+                    : 'provinces'}
               </span>
             </>
           )}
         </div>
       </div>
 
-      {/* SVG Map — aspect-ratio wrapper prevents stretching */}
-      <div className="relative" style={{ aspectRatio: `${SVG_W} / ${SVG_H}` }}>
-        <svg
-          key={filter}
-          role="group"
-          aria-label={
-            locale === 'zh' ? '按省份筛选路线' : 'Filter routes by province'
-          }
-          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-          preserveAspectRatio="xMidYMid meet"
-          width="100%"
-          height="100%"
-          style={{ display: 'block', position: 'absolute', inset: 0 }}
-        >
-          {paths.map((feature) => {
-            const name = feature.name;
-            const count = provinceCount.get(name) ?? 0;
-            const visited = count > 0;
-            const isHovered = hoveredProvince === name;
-            const isSelected = selectedProvince === name;
-
-            let fill: string;
-            if (visited) {
-              if (isSelected) {
-                fill = 'var(--color-accent)';
-              } else if (isHovered) {
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 80%, transparent)';
-              } else if (selectedProvince) {
-                // dim other provinces when one is selected
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 25%, transparent)';
-              } else {
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 55%, transparent)';
-              }
-            } else {
-              fill = 'var(--color-border)';
+      <div
+        className="relative"
+        style={{ aspectRatio: mapWidth + ' / ' + mapHeight }}
+      >
+        {paths.length === 0 ? (
+          <div
+            role="status"
+            className="absolute inset-0 flex items-center justify-center text-xs text-[var(--color-muted)]"
+          >
+            {zh ? '正在加载地图…' : 'Loading map…'}
+          </div>
+        ) : (
+          <svg
+            key={filter + '-' + currentTab}
+            role="group"
+            aria-label={
+              currentTab === 'city'
+                ? zh
+                  ? '广东省地级市足迹地图'
+                  : 'Guangdong city footprint map'
+                : zh
+                  ? '按省份筛选路线'
+                  : 'Filter routes by province'
             }
+            viewBox={'0 0 ' + mapWidth + ' ' + mapHeight}
+            preserveAspectRatio="xMidYMid meet"
+            width="100%"
+            height="100%"
+            style={{ display: 'block', position: 'absolute', inset: 0 }}
+          >
+            {paths.map((feature) => {
+              const name = feature.name;
+              const count = counts.get(name) ?? 0;
+              const visited = count > 0;
+              const isHovered = hoveredFeature === name;
+              const isSelected = selectedName === name;
 
-            return (
-              <path
-                key={feature.adcode}
-                d={feature.path}
-                fill={fill}
-                stroke="var(--color-bg)"
-                strokeWidth="0.5"
-                className={`transition-all duration-150 ${visited ? 'cursor-pointer focus:outline-2 focus:outline-[var(--color-accent)]' : 'cursor-default'}`}
-                onMouseEnter={() => setHoveredProvince(name)}
-                onMouseLeave={() => setHoveredProvince(null)}
-                role={visited && onSelectProvince ? 'button' : undefined}
-                tabIndex={visited && onSelectProvince ? 0 : undefined}
-                aria-label={`${name} · ${count} ${locale === 'zh' ? '次活动' : 'activities'}`}
-                aria-pressed={
-                  visited && onSelectProvince ? isSelected : undefined
+              let fill: string;
+              if (visited) {
+                if (isSelected) {
+                  fill = 'var(--color-accent)';
+                } else if (isHovered) {
+                  fill =
+                    'color-mix(in srgb, var(--color-accent) 80%, transparent)';
+                } else if (selectedName) {
+                  fill =
+                    'color-mix(in srgb, var(--color-accent) 25%, transparent)';
+                } else {
+                  fill =
+                    'color-mix(in srgb, var(--color-accent) 55%, transparent)';
                 }
-                onFocus={() => setHoveredProvince(name)}
-                onBlur={() => setHoveredProvince(null)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    handleClick(name);
+              } else {
+                fill = 'var(--color-border)';
+              }
+
+              return (
+                <path
+                  key={feature.adcode}
+                  d={feature.path}
+                  fill={fill}
+                  fillRule="evenodd"
+                  stroke="var(--color-bg)"
+                  strokeWidth={currentTab === 'city' ? 0.8 : 0.5}
+                  className={
+                    'transition-all duration-150 ' +
+                    (visited
+                      ? 'cursor-pointer focus:outline-2 focus:outline-[var(--color-accent)]'
+                      : 'cursor-default')
                   }
-                }}
-                onClick={() => handleClick(name)}
-              />
-            );
-          })}
-        </svg>
+                  onMouseEnter={() => setHoveredFeature(name)}
+                  onMouseLeave={() => setHoveredFeature(null)}
+                  role={visited ? 'button' : undefined}
+                  tabIndex={visited ? 0 : undefined}
+                  aria-label={
+                    name + ' · ' + count + ' ' + (zh ? '次活动' : 'activities')
+                  }
+                  aria-pressed={visited ? isSelected : undefined}
+                  onFocus={() => setHoveredFeature(name)}
+                  onBlur={() => setHoveredFeature(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleClick(name);
+                    }
+                  }}
+                  onClick={() => handleClick(name)}
+                />
+              );
+            })}
+          </svg>
+        )}
       </div>
 
-      {/* Tooltip */}
       <div className="mt-1.5 h-4 text-xs text-[var(--color-muted)]">
-        {displayProvince && (
+        {displayName && (
           <>
             <span className="font-medium text-[var(--color-text)]">
-              {displayProvince}
+              {displayName}
             </span>
             {displayCount > 0 && (
               <span className="ml-1.5">
-                {displayCount} {locale === 'zh' ? '次' : 'activities'}
+                {displayCount} {zh ? '次' : 'activities'}
               </span>
             )}
-            {selectedProvince === displayProvince && !hoveredProvince && (
+            {canFilter && selectedName === displayName && !hoveredFeature && (
               <span className="ml-1.5 text-[var(--color-accent)]">
-                {locale === 'zh' ? '（已筛选）' : '(filtered)'}
+                {zh ? '（已筛选）' : '(filtered)'}
               </span>
             )}
           </>

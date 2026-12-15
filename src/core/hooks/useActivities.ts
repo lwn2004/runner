@@ -1,5 +1,48 @@
 import { useMemo } from 'react';
 import type { Activity, SportFilter } from '../types';
+import { chinaCities } from '../../static/city';
+
+const GUANGDONG_CITY_NAMES = chinaCities
+  .filter((city) => city.province === '44' && city.city)
+  .map((city) => city.name);
+
+function normalizeGuangdongCity(value: string | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.endsWith('市') ? trimmed : trimmed + '市';
+  return (
+    GUANGDONG_CITY_NAMES.find(
+      (name) => name === normalized || name === trimmed
+    ) ?? null
+  );
+}
+
+// Returns a prefecture-level city only when the activity is in Guangdong.
+export function extractCity(loc: string | null): string | null {
+  if (!loc || loc === 'None') return null;
+
+  if (loc.startsWith('{')) {
+    try {
+      const data = JSON.parse(
+        loc.replace(/'/g, '"').replace(/None/g, 'null')
+      ) as Record<string, string>;
+      const province = data.province;
+      if (
+        data.country !== '中国' ||
+        (province !== '广东省' && province !== '广东')
+      ) {
+        return null;
+      }
+      return normalizeGuangdongCity(data.city);
+    } catch {
+      return null;
+    }
+  }
+
+  if (extractProvince(loc) !== '广东省') return null;
+  return GUANGDONG_CITY_NAMES.find((name) => loc.includes(name)) ?? null;
+}
 
 // Canonical province extraction — handles all 3 location_country formats,
 // only returns Chinese provinces (filters out foreign locations).
