@@ -44,7 +44,6 @@ export function extractCity(loc: string | null): string | null {
   return GUANGDONG_CITY_NAMES.find((name) => loc.includes(name)) ?? null;
 }
 
-
 // Canonical province extraction — handles all 3 location_country formats,
 // only returns Chinese provinces (filters out foreign locations).
 export function extractProvince(loc: string | null): string | null {

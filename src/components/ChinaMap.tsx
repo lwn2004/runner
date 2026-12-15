@@ -78,10 +78,7 @@ function ringToPath(ring: number[][], project: MapProjector): string {
   );
 }
 
-function featureToPath(
-  feature: GeoFeature,
-  project: MapProjector
-): string {
+function featureToPath(feature: GeoFeature, project: MapProjector): string {
   return getRings(feature)
     .map((ring) => ringToPath(ring, project))
     .join(' ');
@@ -122,8 +119,9 @@ function createCityProjector(
   bounds: NonNullable<ReturnType<typeof getFeatureBounds>>
 ): MapProjector {
   // Correct the longitude scale at Guangdong's latitude before fitting the map.
-  const longitudeScale =
-    Math.cos((((bounds.minLat + bounds.maxLat) / 2) * Math.PI) / 180);
+  const longitudeScale = Math.cos(
+    (((bounds.minLat + bounds.maxLat) / 2) * Math.PI) / 180
+  );
   const minX = bounds.minLng * longitudeScale;
   const maxX = bounds.maxLng * longitudeScale;
   const xRange = Math.max(maxX - minX, 0.001);
@@ -163,7 +161,7 @@ export const ChinaMap = memo(function ChinaMap({
 
   const currentTab = cityOnly ? 'city' : activeTab;
   const selectedCityName = onSelectCity
-    ? selectedCity ?? null
+    ? (selectedCity ?? null)
     : localSelectedCity;
   const selectedName =
     currentTab === 'city' ? selectedCityName : (selectedProvince ?? null);
@@ -258,8 +256,7 @@ export const ChinaMap = memo(function ChinaMap({
   const mapHeight = currentTab === 'city' ? CITY_H : PROVINCE_H;
   const displayName = hoveredFeature ?? selectedName;
   const displayCount = displayName ? (counts.get(displayName) ?? 0) : 0;
-  const canFilter =
-    currentTab === 'city' ? !!onSelectCity : !!onSelectProvince;
+  const canFilter = currentTab === 'city' ? !!onSelectCity : !!onSelectProvince;
 
   const clearSelection = () => {
     if (currentTab === 'city') {
@@ -369,9 +366,14 @@ export const ChinaMap = memo(function ChinaMap({
                 {visitedCount}
               </span>
               <span>
-                / {totalCount} {currentTab === 'city'
-                  ? zh ? '地级市' : 'cities'
-                  : zh ? '省份' : 'provinces'}
+                / {totalCount}{' '}
+                {currentTab === 'city'
+                  ? zh
+                    ? '地级市'
+                    : 'cities'
+                  : zh
+                    ? '省份'
+                    : 'provinces'}
               </span>
             </>
           )}
@@ -395,8 +397,12 @@ export const ChinaMap = memo(function ChinaMap({
             role="group"
             aria-label={
               currentTab === 'city'
-                ? zh ? '广东省地级市足迹地图' : 'Guangdong city footprint map'
-                : zh ? '按省份筛选路线' : 'Filter routes by province'
+                ? zh
+                  ? '广东省地级市足迹地图'
+                  : 'Guangdong city footprint map'
+                : zh
+                  ? '按省份筛选路线'
+                  : 'Filter routes by province'
             }
             viewBox={'0 0 ' + mapWidth + ' ' + mapHeight}
             preserveAspectRatio="xMidYMid meet"

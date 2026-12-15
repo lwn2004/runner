@@ -112,7 +112,8 @@ function Dashboard() {
     }
     if (selectedProvince) {
       return filtered.filter(
-        (activity) => extractProvince(activity.location_country) === selectedProvince
+        (activity) =>
+          extractProvince(activity.location_country) === selectedProvince
       );
     }
     return filtered;
@@ -227,14 +228,16 @@ function Dashboard() {
                 </div>
                 {!selectedActivity && (
                   <div className="mobile-home-city-map order-2 lg:hidden">
-                    <ChinaMap
-                      activities={filtered}
-                      filter={filter}
-                      cityOnly
-                    />
+                    <ChinaMap activities={filtered} filter={filter} cityOnly />
                   </div>
                 )}
-                <div className={selectedActivity ? 'mobile-home-route-map order-2 lg:order-none' : 'hidden lg:block'}>
+                <div
+                  className={
+                    selectedActivity
+                      ? 'mobile-home-route-map order-2 lg:order-none'
+                      : 'hidden lg:block'
+                  }
+                >
                   <RouteMap
                     activities={locationFiltered}
                     allActivities={activities}
