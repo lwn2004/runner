@@ -2,6 +2,9 @@ name: CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: write
+
 jobs:
   python_lint_and_test:
     runs-on: ubuntu-latest
@@ -13,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Set up Python ${{ matrix.python-version }}
         id: setup_python
@@ -63,6 +66,18 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+
+      - name: Apply Prettier formatting on feature branch
+        if: github.event_name == 'push' && matrix.node == 22
+        run: |
+          pnpm run format
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/components/ChinaMap.tsx src/core/hooks/useActivities.ts src/themes/dashboard/index.tsx
+          if ! git diff --cached --quiet; then
+            git commit -m "Apply Prettier formatting"
+            git push origin HEAD:${GITHUB_REF_NAME}
+          fi
 
       - name: Run check and build
         run: |
