@@ -227,7 +227,7 @@ function Dashboard() {
                   />
                 </div>
                 {!selectedActivity && (
-                  <div className="mobile-home-city-map order-2 lg:hidden">
+                  <div className="mobile-home-route-map mobile-home-city-map order-2 lg:hidden">
                     <ChinaMap activities={filtered} filter={filter} cityOnly />
                   </div>
                 )}
