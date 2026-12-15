@@ -12,6 +12,7 @@ import {
   useFilteredActivities,
   getAvailableYears,
   extractProvince,
+  extractCity,
   getActivityData,
 } from '@/hooks/useActivities';
 import { useTheme } from '@/hooks/useTheme';
@@ -67,6 +68,7 @@ function Dashboard() {
     null
   );
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
+  const [selectedCity, setSelectedCity] = useState<string | null>(null);
   const [page, setPage] = useState<Page>(pageFromPath);
 
   useEffect(() => {
@@ -87,6 +89,13 @@ function Dashboard() {
 
   const selectProvince = useCallback((province: string | null) => {
     setSelectedProvince(province);
+    setSelectedCity(null);
+    setSelectedActivity(null);
+  }, []);
+
+  const selectCity = useCallback((city: string | null) => {
+    setSelectedCity(city);
+    setSelectedProvince(null);
     setSelectedActivity(null);
   }, []);
 
@@ -95,18 +104,26 @@ function Dashboard() {
   const filtered = useFilteredActivities(activities, filter, year);
   const heatmapYear = year ?? years[0] ?? currentYear;
 
-  const provinceFiltered = useMemo(() => {
-    if (!selectedProvince) return filtered;
-    return filtered.filter(
-      (a) => extractProvince(a.location_country) === selectedProvince
-    );
-  }, [filtered, selectedProvince]);
+  const locationFiltered = useMemo(() => {
+    if (selectedCity) {
+      return filtered.filter(
+        (activity) => extractCity(activity.location_country) === selectedCity
+      );
+    }
+    if (selectedProvince) {
+      return filtered.filter(
+        (activity) => extractProvince(activity.location_country) === selectedProvince
+      );
+    }
+    return filtered;
+  }, [filtered, selectedCity, selectedProvince]);
 
   const selectActivity = useCallback(
     (activity: Activity | null) => {
       setSelectedActivity(activity);
       if (activity) {
         setSelectedProvince(null);
+        setSelectedCity(null);
         if (
           year !== null &&
           new Date(activity.start_date_local).getFullYear() !== year
@@ -185,6 +202,7 @@ function Dashboard() {
                       setYear(value);
                       setSelectedActivity(null);
                       setSelectedProvince(null);
+                      setSelectedCity(null);
                     }}
                     selectedActivity={selectedActivity}
                     onSelectActivity={selectActivity}
@@ -203,11 +221,22 @@ function Dashboard() {
                     filter={filter}
                     selectedProvince={selectedProvince}
                     onSelectProvince={selectProvince}
+                    selectedCity={selectedCity}
+                    onSelectCity={selectCity}
                   />
                 </div>
-                <div className="mobile-home-route-map order-2 lg:order-none">
+                {!selectedActivity && (
+                  <div className="mobile-home-city-map order-2 lg:hidden">
+                    <ChinaMap
+                      activities={filtered}
+                      filter={filter}
+                      cityOnly
+                    />
+                  </div>
+                )}
+                <div className={selectedActivity ? 'mobile-home-route-map order-2 lg:order-none' : 'hidden lg:block'}>
                   <RouteMap
-                    activities={provinceFiltered}
+                    activities={locationFiltered}
                     allActivities={activities}
                     selectedActivity={selectedActivity}
                     dark={dark}
