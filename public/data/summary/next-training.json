@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14",
+  "generated_at": "2026-12-20",
   "timezone": "Asia/Shanghai",
   "week_start": "2026-12-14",
   "week_end": "2026-12-20",
@@ -11,7 +11,7 @@
       "distance_km": 8,
       "estimated_time": "51:35",
       "load": 60,
-      "course_description": "8 km轻松跑，心率125–140 bpm；结束后完成4×100 m轻快加速跑，充分恢复。",
+      "course_description": "8 km轻松跑，心率125–140 bpm；结束后完成4×100 m轻快加速跑，充分恢复。全程穿新鞋，观察跑步后半程的小腿、足弓感受。",
       "sections": [
         {
           "section_type": 2,
@@ -82,17 +82,17 @@
       "name": "汕头马拉松 3:30",
       "sport_type": "running",
       "distance_km": 42.2,
-      "estimated_time": "3:32:02",
-      "load": 482,
+      "estimated_time": "3:46:50",
+      "load": 431,
       "course_description": "比赛日。目标3小时30分，平均约4:59/km。前5 km控制在5:00–5:05/km，随后逐步稳定在4:58–5:00/km；30 km后根据体感和心率维持节奏，35 km后再决定是否提速。注意补给和补水。",
       "sections": [
         {
           "section_type": 2,
           "target_type": 1,
-          "target_value": 42195,
+          "target_value": 42200,
           "intensity_type": 2,
-          "intensity_value_start": 298,
-          "intensity_value_end": 305
+          "intensity_value_start": 315,
+          "intensity_value_end": 330
         }
       ]
     }
